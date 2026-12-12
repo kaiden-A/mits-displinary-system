@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { getSession } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { homePath, isManager } from "@/lib/permissions";
 import type { CaseSummary } from "@/lib/types";
 import { CaseTable, QueueCard } from "@/components/case-ui";
 import { PageHeader, StatCard } from "@/components/ui";
@@ -8,16 +10,16 @@ import { PageHeader, StatCard } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session || session.authType !== "staff") return null;
+  const session = await requireSession();
+  if (session.authType !== "staff" || !isManager(session)) redirect(homePath(session));
   let cases: CaseSummary[] = [];
   let error = "";
-  try { cases = await apiFetch<CaseSummary[]>("/cases?limit=200", session.access_token); } catch (reason) { error = reason instanceof Error ? reason.message : "Data tidak dapat dimuatkan."; }
+  try { cases = await apiFetch<CaseSummary[]>("/cases?limit=200"); } catch (reason) { error = reason instanceof Error ? reason.message : "Data tidak dapat dimuatkan."; }
   const review = cases.filter((item) => item.source === "PREFECT_WARNING" && item.status === "REPORTED");
   const investigation = cases.filter((item) => item.status === "REPORTED" && (item.source === "SPOT_CHECK" || (item.source === "COMPLAINT" && (item.tier ?? 0) >= 2)));
   const signing = cases.filter((item) => item.status === "PRINCIPAL_APPROVAL");
   const active = cases.filter((item) => !["CLOSED", "DISMISSED"].includes(item.status));
-  const role = session.roles.includes("pentadbir") || session.roles.includes("super_admin") ? "Pentadbir" : "Guru disiplin";
+  const role = session.roles.includes("pentadbir") || session.roles.includes("super_admin") ? "Pentadbir" : session.roles.includes("ketua_guru_disiplin") ? "Ketua Guru Disiplin" : "Guru disiplin";
 
   return <div className="mx-auto max-w-[1440px]">
     <PageHeader eyebrow={`Selamat datang, ${session.name}`} title={`Ringkasan ${role}`} description="Mulakan dengan tindakan yang memerlukan perhatian anda hari ini." actions={<><Link href="/aduan" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50">Buat aduan</Link><Link href="/spot-check" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Rekod spot check</Link></>} />

@@ -56,6 +56,7 @@ export const SOURCE_LABELS: Record<string, string> = {
 export const ROLE_LABELS: Record<string, string> = {
   guru_biasa: "Guru",
   guru_disiplin: "Guru disiplin",
+  ketua_guru_disiplin: "Ketua guru disiplin",
   pentadbir: "Pentadbir",
   super_admin: "Super admin",
   pengawas: "Pengawas",

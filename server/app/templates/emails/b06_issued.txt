@@ -1,0 +1,17 @@
+SPSM · MITS
+
+Surat Pemberitahuan / Amaran (B06) bagi anak / jagaan tuan / puan telah
+ditandatangani oleh pihak sekolah.
+
+Rujukan kes      : {{ case_id }}
+Murid            : {{ student_name }} ({{ student_class }})
+Peringkat amaran : {{ level }}
+Jumlah mata      : {{ points }}
+{% if meeting_date %}Tarikh pertemuan : {{ meeting_date }}{% if meeting_time %} · {{ meeting_time }}{% endif %}{% endif %}
+
+Sila hubungi pihak sekolah jika tuan / puan memerlukan salinan surat atau
+penjelasan lanjut.
+
+Lihat rekod kes: {{ case_url }}
+
+Maahad Integrasi Tahfiz Selangor

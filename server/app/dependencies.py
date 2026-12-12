@@ -1,38 +1,67 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from .auth.dev import DEV_SUB_PREFIX  # DEV ONLY — delete after testing
-from .auth.pengawas import PW_SUB_PREFIX, decode_session_token
-from .auth.zitadel import validate_staff_token
+from .auth import sessions
+from .auth.dev import DEV_SUB_PREFIX  # DEV ONLY
+from .auth.pengawas import PW_SUB_PREFIX, decode_session_token, is_locked
+from .auth.zitadel import ZitadelError, validate_staff_token
+from .config import settings
 from .database import get_db
+from .models import PengawasAccount
 from .roles import PENGAWAS, STAFF_ROLES
 from .schemas import Principal
 
 bearer_scheme = HTTPBearer(auto_error=False)
+PW_COOKIE = "pw_session"
+
+
+def _pengawas_principal(db: Session, token: str | None) -> Principal | None:
+    claims = decode_session_token(token) if token else None
+    if not claims:
+        return None
+    sub = str(claims.get("sub") or "")
+    if not sub.startswith(PW_SUB_PREFIX):
+        return None
+    try:
+        account_id = int(sub.removeprefix(PW_SUB_PREFIX))
+    except ValueError:
+        return None
+    account = db.get(PengawasAccount, account_id)
+    if account is None or not account.active or is_locked(account):
+        return None
+    return Principal(
+        auth_type="pengawas",
+        sub=sub,
+        name=account.full_name,
+        email=account.email,
+        roles=[PENGAWAS],
+    )
 
 
 def get_current_principal(
+    request: Request,
+    db: Session = Depends(get_db),
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> Principal:
-    """Accepts either a Zitadel access token (staff) or a pengawas session JWT."""
-    if not credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="missing token")
+    """Resolve the caller from the staff session, the pengawas kiosk cookie,
+    or a Bearer token (dev login and scripts)."""
+    principal = sessions.session_principal(
+        db, request.cookies.get(settings.session_cookie_name)
+    )
+    if principal is not None:
+        return principal
+
+    principal = _pengawas_principal(db, request.cookies.get(PW_COOKIE))
+    if principal is not None:
+        return principal
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="missing session"
+        )
 
     token = credentials.credentials
-
-    try:
-        pengawas_claims = decode_session_token(token)
-        if pengawas_claims and pengawas_claims.get("sub", "").startswith(PW_SUB_PREFIX):
-            return Principal(
-                auth_type="pengawas",
-                sub=str(pengawas_claims["sub"]),
-                name=str(pengawas_claims.get("name") or ""),
-                email=str(pengawas_claims.get("email") or ""),
-                roles=[PENGAWAS],
-            )
-    except Exception:
-        pass
 
     # DEV ONLY — local staff login to simulate roles. DELETE AFTER TESTING.
     try:
@@ -50,10 +79,15 @@ def get_current_principal(
 
     try:
         return validate_staff_token(token)
-    except Exception as exc:
+    except ZitadelError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"invalid token: {exc}",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid token",
         ) from exc
 
 

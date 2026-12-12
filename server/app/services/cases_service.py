@@ -1,4 +1,5 @@
 from datetime import datetime
+import logging
 
 from fastapi import HTTPException
 from sqlalchemy import false, func, select
@@ -11,9 +12,12 @@ from ..seed import needs_b02, prefect_allowed
 from . import email_service, workflow
 from .students_service import get_student
 
+log = logging.getLogger(__name__)
+
 ROLE_LABELS = {
     "guru_biasa": "Guru",
     "guru_disiplin": "Guru disiplin",
+    "ketua_guru_disiplin": "Ketua guru disiplin",
     "pentadbir": "Pentadbir",
     "super_admin": "Super admin",
     "pengawas": "Pengawas",
@@ -33,9 +37,30 @@ def principal_role(principal: Principal, source: str | None = None) -> str:
     """Return a stable role instead of relying on token role ordering."""
     preferred = {
         "PREFECT_WARNING": ("super_admin", "pengawas"),
-        "COMPLAINT": ("super_admin", "pentadbir", "guru_disiplin", "guru_biasa"),
-        "SPOT_CHECK": ("super_admin", "pentadbir", "guru_disiplin"),
-    }.get(source, ("super_admin", "pentadbir", "guru_disiplin", "guru_biasa", "pengawas"))
+        "COMPLAINT": (
+            "super_admin",
+            "pentadbir",
+            "ketua_guru_disiplin",
+            "guru_disiplin",
+            "guru_biasa",
+        ),
+        "SPOT_CHECK": (
+            "super_admin",
+            "pentadbir",
+            "ketua_guru_disiplin",
+            "guru_disiplin",
+        ),
+    }.get(
+        source,
+        (
+            "super_admin",
+            "pentadbir",
+            "ketua_guru_disiplin",
+            "guru_disiplin",
+            "guru_biasa",
+            "pengawas",
+        ),
+    )
     roles = set(principal.roles)
     return next((role for role in preferred if role in roles), "unknown")
 
@@ -170,15 +195,10 @@ def create_case(db: Session, payload: CaseCreate, principal: Principal) -> Case:
     db.commit()
     db.refresh(case)
 
-    email_service.notify_case_created(
-        {
-            "id": case_id_label(case),
-            "status": case.status,
-            "student_name": case.student_snapshot.get("name", ""),
-            "points": case.points,
-        },
-        payload.source,
-    )
+    try:
+        email_service.notify_case_created(db, case, payload.source)
+    except Exception:
+        log.exception("email notification failed for new case %s", case.id)
     return case
 
 
@@ -289,6 +309,10 @@ def advance(db: Session, case_id: int, action: str, principal: Principal) -> Cas
         _record_b05_acknowledgement(case, principal, actor_role)
     db.commit()
     db.refresh(case)
+    try:
+        email_service.notify_transition(db, case, action)
+    except Exception:
+        log.exception("email notification failed for case %s action %s", case.id, action)
     return case
 
 
@@ -436,10 +460,6 @@ def recorded_cases(db: Session) -> list[Case]:
             .order_by(Case.created_at)
         )
     )
-
-
-def case_id_label(case: Case) -> str:
-    return f"K-{case.seq}"
 
 
 def snapshot_student(student) -> dict:

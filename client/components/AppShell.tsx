@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@/lib/auth";
 import { Icon } from "@/components/ui";
 import { navigationFor, navLabel } from "@/lib/navigation";
+import { canAccessRoute, homePath } from "@/lib/permissions";
 
 export default function AppShell({ session, children }: { session: Session; children: React.ReactNode }) {
   if (session.authType === "pengawas") return <KioskShell session={session}>{children}</KioskShell>;
@@ -14,14 +15,24 @@ export default function AppShell({ session, children }: { session: Session; chil
 
 function StaffShell({ session, children }: { session: Session; children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const groups = navigationFor(session);
+  const allowed = canAccessRoute(session, pathname);
+
+  useEffect(() => {
+    if (!allowed) {
+      router.replace(homePath(session));
+    }
+  }, [allowed, router, session]);
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.body.classList.toggle("overflow-hidden", open);
     return () => document.body.classList.remove("overflow-hidden");
   }, [open]);
+
+  if (!allowed) return null;
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -76,24 +87,33 @@ function StaffShell({ session, children }: { session: Session; children: React.R
 
 function KioskShell({ session, children }: { session: Session; children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const expiry = session.authType === "pengawas" ? session.expires_at : undefined;
   const [seconds, setSeconds] = useState(() => expiry ? Math.max(0, expiry - Math.floor(Date.now() / 1000)) : 15 * 60);
+  const allowed = canAccessRoute(session, pathname);
+
+  useEffect(() => {
+    if (!allowed) router.replace("/kad");
+  }, [allowed, router]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
-    if (seconds === 0) router.push("/api/auth/pengawas-logout");
+    if (seconds === 0) router.push("/api/auth/pengawas/logout");
   }, [seconds, router]);
 
+  if (!allowed) return null;
+
   const urgent = seconds <= 120;
-  return <div className="min-h-dvh bg-canvas"><a href="#main-content" className="skip-link">Langkau ke kandungan utama</a><header className="border-b border-brand-800 bg-brand-950 text-white"><div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg border border-gold-300/40 bg-brand-700 text-gold-200"><Icon name="shield" size={21} /></div><div className="min-w-0"><p className="truncate font-display text-lg font-semibold leading-none">SPSM · MITS</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-200">Ruang pengawas</p><p className="mt-0.5 truncate font-mono text-[9px] text-brand-300" title={`ID pengguna: ${session.sub}`}>ID: {session.sub}</p></div></div><div className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold tabular-nums ${urgent ? "border-danger-300 bg-danger-800 text-white" : "border-gold-300/40 bg-white/10 text-gold-100"}`}><Icon name="clock" size={17} /> Sesi {formatSeconds(seconds)}</div><a href="/api/auth/pengawas-logout" className="hidden min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex"><Icon name="close" size={17} /> Log keluar</a></div></header><main id="main-content" className="mx-auto min-h-[calc(100dvh-4rem)] max-w-6xl px-4 py-6 sm:px-6 sm:py-9">{children}</main></div>;
+  return <div className="min-h-dvh bg-canvas"><a href="#main-content" className="skip-link">Langkau ke kandungan utama</a><header className="border-b border-brand-800 bg-brand-950 text-white"><div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg border border-gold-300/40 bg-brand-700 text-gold-200"><Icon name="shield" size={21} /></div><div className="min-w-0"><p className="truncate font-display text-lg font-semibold leading-none">SPSM · MITS</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-200">Ruang pengawas</p><p className="mt-0.5 truncate font-mono text-[9px] text-brand-300" title={`ID pengguna: ${session.sub}`}>ID: {session.sub}</p></div></div><div className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold tabular-nums ${urgent ? "border-danger-300 bg-danger-800 text-white" : "border-gold-300/40 bg-white/10 text-gold-100"}`}><Icon name="clock" size={17} /> Sesi {formatSeconds(seconds)}</div><a href="/api/auth/pengawas/logout" className="hidden min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex"><Icon name="close" size={17} /> Log keluar</a></div></header><main id="main-content" className="mx-auto min-h-[calc(100dvh-4rem)] max-w-6xl px-4 py-6 sm:px-6 sm:py-9">{children}</main></div>;
 }
 
 function roleLabel(roles: string[]) {
   if (roles.includes("super_admin")) return "Super admin";
   if (roles.includes("pentadbir")) return "Pentadbir";
+  if (roles.includes("ketua_guru_disiplin")) return "Ketua guru disiplin";
   if (roles.includes("guru_disiplin")) return "Guru disiplin";
   if (roles.includes("guru_biasa")) return "Guru";
   return "Pengguna";

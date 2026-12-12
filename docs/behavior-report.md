@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-04
 **Environment:** Development / testing only
-**Data source:** API simulation against the live database (PostgreSQL). **No emails were sent** — the simulation ran against a temporary API instance with `EMAIL_API`/`API_KEY` disabled.
+**Data source:** API simulation against the live database (PostgreSQL). **No emails were sent** — the simulation ran against a temporary API instance with `EMAIL_ENABLED=false` (Brevo disabled).
 **Purpose:** Populate the system with realistic end-to-end cases so every role, status, and document flow can be reviewed before real use.
 
 ---

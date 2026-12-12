@@ -1,5 +1,7 @@
-import { getSession } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { homePath } from "@/lib/permissions";
 import { formatDateTime } from "@/lib/client-api";
 import type { CaseDetail, CaseSummary, StudentSummary } from "@/lib/types";
 import PrintToolbar from "@/components/PrintToolbar";
@@ -23,11 +25,11 @@ export const dynamic = "force-dynamic";
 
 export default async function PrintDocumentPage({ params }: { params: Promise<{ id: string; document: string }> }) {
   const { id, document } = await params;
-  const session = await getSession();
-  if (!session || session.authType !== "staff") return null;
+  const session = await requireSession();
+  if (session.authType !== "staff") redirect(homePath(session));
   let data: CaseDetail;
   try {
-    data = await apiFetch<CaseDetail>(`/cases/${id}`, session.access_token);
+    data = await apiFetch<CaseDetail>(`/cases/${id}`);
   } catch {
     return <p className="p-8 text-sm">Dokumen tidak dapat dimuatkan.</p>;
   }
@@ -35,7 +37,7 @@ export default async function PrintDocumentPage({ params }: { params: Promise<{ 
   let register: CaseSummary[] = [];
   if (document === "b04") {
     try {
-      register = await apiFetch<CaseSummary[]>("/cases/recorded", session.access_token);
+      register = await apiFetch<CaseSummary[]>("/cases/recorded");
     } catch {
       register = [data];
     }
@@ -44,7 +46,7 @@ export default async function PrintDocumentPage({ params }: { params: Promise<{ 
   let studentCases: CaseSummary[] = [];
   if (document === "kad") {
     try {
-      const summary = await apiFetch<StudentSummary>(`/students/${data.student_source_id}/summary`, session.access_token);
+      const summary = await apiFetch<StudentSummary>(`/students/${data.student_source_id}/summary`);
       studentCases = summary.cases;
     } catch {
       /* ignore */
@@ -54,7 +56,7 @@ export default async function PrintDocumentPage({ params }: { params: Promise<{ 
   let prefectCodes: PrefectOffence[] = [];
   if (document === "b03") {
     try {
-      prefectCodes = await apiFetch<PrefectOffence[]>("/offences/prefect-allowed", session.access_token);
+      prefectCodes = await apiFetch<PrefectOffence[]>("/offences/prefect-allowed");
     } catch {
       /* ignore */
     }

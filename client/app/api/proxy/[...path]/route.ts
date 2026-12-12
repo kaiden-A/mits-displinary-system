@@ -1,24 +1,21 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getSessionFromCookies, SESSION_COOKIE, PW_COOKIE } from "@/lib/auth";
 
 const API_URL = process.env.API_URL || "http://localhost:8000";
 
 async function handle(request: NextRequest, method: string) {
-  const session = await getSessionFromCookies(
-    request.cookies.get(SESSION_COOKIE)?.value,
-    request.cookies.get(PW_COOKIE)?.value
-  );
-  if (!session) {
+  const cookie = request.headers.get("cookie") || "";
+  if (!cookie) {
     return NextResponse.json({ detail: "Not authenticated." }, { status: 401 });
   }
 
-  const token = session.authType === "staff" ? session.access_token : request.cookies.get(PW_COOKIE)!.value;
   const path = request.nextUrl.pathname.replace(/^\/api\/proxy/, "");
+  const search = request.nextUrl.searchParams.toString();
 
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-  };
+  const headers: Record<string, string> = { Cookie: cookie };
+  const origin = request.headers.get("origin");
+  if (origin) headers["Origin"] = origin;
+
   let body: string | undefined;
   if (method !== "GET" && method !== "HEAD") {
     headers["Content-Type"] = "application/json";
@@ -26,7 +23,7 @@ async function handle(request: NextRequest, method: string) {
   }
 
   try {
-    const res = await fetch(`${API_URL}${path}?${request.nextUrl.searchParams.toString()}`, {
+    const res = await fetch(`${API_URL}${path}${search ? `?${search}` : ""}`, {
       method,
       headers,
       body,
@@ -35,7 +32,10 @@ async function handle(request: NextRequest, method: string) {
     const text = await res.text();
     return new NextResponse(text, {
       status: res.status,
-      headers: { "Content-Type": res.headers.get("content-type") || "application/json" },
+      headers: {
+        "Content-Type": res.headers.get("content-type") || "application/json",
+        "Cache-Control": "no-store",
+      },
     });
   } catch {
     return NextResponse.json({ detail: "API server unreachable." }, { status: 502 });
@@ -50,4 +50,10 @@ export async function POST(request: NextRequest) {
 }
 export async function PATCH(request: NextRequest) {
   return handle(request, "PATCH");
+}
+export async function PUT(request: NextRequest) {
+  return handle(request, "PUT");
+}
+export async function DELETE(request: NextRequest) {
+  return handle(request, "DELETE");
 }

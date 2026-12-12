@@ -9,6 +9,7 @@ import { Alert, Button, Icon } from "@/components/ui";
 
 const DEV_ROLES = [
   { role: "pentadbir", email: "pentadbir@mits.edu.my", label: "Pentadbir", icon: "shield" as const, home: "/dashboard", helper: "Semua kes, tandatangan, akaun pengawas" },
+  { role: "ketua_guru_disiplin", email: "ketua_guru_disiplin@mits.edu.my", label: "Ketua Guru Disiplin", icon: "star" as const, home: "/dashboard", helper: "Semua kes, siasatan, tanpa tandatangan B06" },
   { role: "guru_disiplin", email: "guru_disiplin@mits.edu.my", label: "Guru Disiplin", icon: "search" as const, home: "/dashboard", helper: "Semua kes, siasatan B02, B04" },
   { role: "guru_biasa", email: "guru_biasa@mits.edu.my", label: "Guru Biasa", icon: "user" as const, home: "/aduan", helper: "Aduan sendiri (B01), B02 kes sendiri" },
 ];
@@ -26,7 +27,7 @@ export default function DevLoginPage() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/auth/dev-login", {
+      const response = await fetch("/api/auth/dev/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: selected.email, password }),

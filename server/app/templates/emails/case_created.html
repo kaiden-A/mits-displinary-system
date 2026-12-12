@@ -1,15 +1,17 @@
 {% extends "emails/base.html" %}
 {% block content %}
-<p style="margin:0 0 16px;font-size:15px;">Kes baharu telah diwujudkan dalam sistem SPSM.</p>
+<p style="margin:0 0 16px;font-size:15px;">{{ origin_label }} baharu telah diwujudkan dalam sistem SPSM.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf5ef;border:1px solid #b9d6c1;border-radius:8px;margin:0 0 16px;">
   <tr>
     <td style="padding:14px 18px;font-size:14px;line-height:1.7;">
       <strong>Kes:</strong> {{ case_id }}<br />
-      <strong>Status:</strong> {{ status }}<br />
-      <strong>Murid:</strong> {{ student_name }}<br />
-      <strong>Mata:</strong> {{ points }}
+      <strong>Murid:</strong> {{ student_name }} ({{ student_class }})<br />
+      <strong>Mata:</strong> {{ points }}<br />
+      <strong>Pelapor:</strong> {{ reporter_name }}<br />
+      <strong>Status:</strong> {{ status }}
     </td>
   </tr>
 </table>
-<p style="margin:0;font-size:13px;color:#586961;">Sila semak sistem untuk tindakan seterusnya.</p>
+<p style="margin:0 0 16px;font-size:14px;line-height:1.7;">Sila semak kes dan lakukan tindakan seterusnya dalam SPSM.</p>
+<p style="margin:0;"><a href="{{ case_url }}" style="display:inline-block;background:#0b4a2e;color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:8px;font-size:14px;font-weight:bold;">Buka kes {{ case_id }}</a></p>
 {% endblock %}

@@ -1,0 +1,14 @@
+SPSM · MITS
+
+{{ origin_label }} baharu telah diwujudkan dalam sistem SPSM.
+
+Kes      : {{ case_id }}
+Murid    : {{ student_name }} ({{ student_class }})
+Mata     : {{ points }}
+Pelapor  : {{ reporter_name }}
+Status   : {{ status }}
+
+Sila semak kes dan lakukan tindakan seterusnya:
+{{ case_url }}
+
+Maahad Integrasi Tahfiz Selangor

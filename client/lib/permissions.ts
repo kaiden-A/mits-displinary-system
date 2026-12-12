@@ -1,17 +1,22 @@
-import { ROLES, type Session } from "@/lib/auth";
-import { ADMIN_ROLES, MANAGER_ROLES, STAFF_ROLES } from "@/lib/roles";
+import type { Session } from "@/lib/auth";
+import { ROLES, ADMIN_ROLES, MANAGER_ROLES, STAFF_ROLES } from "@/lib/roles";
 
 export function hasAny(session: Pick<Session, "roles"> | null, roles: string[]): boolean {
   if (!session) return false;
   return session.roles.some((r) => roles.includes(r));
 }
 
-export function isManager(session: Session | null): boolean {
+export function isManager(session: Pick<Session, "roles"> | null): boolean {
   return hasAny(session, MANAGER_ROLES);
 }
 
-export function isAdministrator(session: Session | null): boolean {
+export function isAdministrator(session: Pick<Session, "roles"> | null): boolean {
   return hasAny(session, ADMIN_ROLES);
+}
+
+export function homePath(session: Pick<Session, "authType" | "roles">): string {
+  if (session.authType === "pengawas") return "/kad";
+  return isManager(session) ? "/dashboard" : "/aduan";
 }
 
 /** Port of sample canAct — who may perform a workflow action. */
@@ -49,6 +54,6 @@ export function canAccessRoute(session: Session | null, pathname: string): boole
   if (view === "pengawas-accounts") return isAdministrator(session);
   if (view === "dashboard") return isManager(session);
   if (view === "kes" || view === "katalog" || view === "notifikasi") return session.authType === "staff";
-  if (view === "login" || view === "login-pengawas") return false;
+  if (view === "login" || view === "login-pengawas" || view === "login-dev") return false;
   return true;
 }

@@ -1,0 +1,14 @@
+SPSM · MITS
+
+Kad Peringatan (B03) yang anda keluarkan telah disemak.
+
+Kes       : {{ case_id }}
+Murid     : {{ student_name }} ({{ student_class }})
+Mata      : {{ points }}
+Keputusan : {% if approved %}Disahkan dan direkod dalam B04{% else %}Ditolak / tidak diterima{% endif %}
+
+{% if approved %}Kesalahan telah direkod dalam Buku Rekod Disiplin (B04). Terima kasih kerana membantu menjaga disiplin murid.{% else %}Kad ini tidak diterima. Sila hubungi Guru Disiplin jika anda memerlukan penjelasan lanjut.{% endif %}
+
+Lihat kes: {{ case_url }}
+
+Maahad Integrasi Tahfiz Selangor

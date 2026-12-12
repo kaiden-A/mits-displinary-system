@@ -1,6 +1,6 @@
 ﻿"""DEV ONLY â€” seed local staff accounts to simulate roles. DELETE AFTER TESTING.
 
-Creates three local users (pentadbir / guru_disiplin / guru_biasa) used by the
+Creates local users (pentadbir / ketua_guru_disiplin / guru_disiplin / guru_biasa) used by the
 dev login page at /login-dev. Production staff login stays on Zitadel OIDC.
 
 Run from the server directory with uv:
@@ -22,6 +22,7 @@ DEV_PASSWORD = "dev123456"
 
 DEV_USERS = [
     {"email": "pentadbir@mits.edu.my", "full_name": "Dev Pentadbir", "role": "pentadbir"},
+    {"email": "ketua_guru_disiplin@mits.edu.my", "full_name": "Dev Ketua Guru Disiplin", "role": "ketua_guru_disiplin"},
     {"email": "guru_disiplin@mits.edu.my", "full_name": "Dev Guru Disiplin", "role": "guru_disiplin"},
     {"email": "guru_biasa@mits.edu.my", "full_name": "Dev Guru Biasa", "role": "guru_biasa"},
 ]
